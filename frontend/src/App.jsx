@@ -17,12 +17,19 @@ function App() {
     setResult(null);
 
     try {
+      const payload = {
+        ...formData,
+        age: Number(formData.age),
+        income: Number(formData.income),
+        credit_score: Number(formData.credit_score),
+      };
+
       const response = await fetch('http://localhost:5000/api/predict', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(payload),
       });
 
       const data = await response.json();

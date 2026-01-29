@@ -1,6 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { motion } from 'framer-motion';
-import { Send, RotateCcw } from 'lucide-react';
+import FormField from './FormField';
 
 function PredictionForm({ onPredict, loading }) {
   const [formData, setFormData] = useState({
@@ -40,18 +39,18 @@ function PredictionForm({ onPredict, loading }) {
       finalValue = value.replace(/[^0-9]/g, '').slice(0, 3);
     }
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: finalValue,
-    }));
+    // Update form data immediately without batching
+    setFormData((prev) => {
+      const newData = { ...prev, [name]: finalValue };
+      return newData;
+    });
+    
     // Clear error for this field when user starts typing
     setValidationErrors((prev) => {
-      if (prev[name]) {
-        const newErrors = { ...prev };
-        delete newErrors[name];
-        return newErrors;
-      }
-      return prev;
+      if (!prev[name]) return prev;
+      const newErrors = { ...prev };
+      delete newErrors[name];
+      return newErrors;
     });
   }, []);
 
@@ -102,57 +101,10 @@ function PredictionForm({ onPredict, loading }) {
     setValidationErrors({});
   };
 
-  // Simple form field component. Accepts explicit `value` prop so it re-renders
-  // when the parent `formData` changes. Avoid memo here because the previous
-  // custom comparator closed over `formData` incorrectly and caused inputs
-  // to lose focus when typing.
-  function FormField({ label, name, type = 'text', options = null, error, min, max, placeholder, value }) {
-    return (
-      <div className="mb-4">
-        <label className="block text-sm font-semibold text-gray-700 mb-2">
-          {label} <span className="text-red-500">*</span>
-        </label>
-        {options ? (
-          <select
-            name={name}
-            value={value}
-            onChange={handleChange}
-            className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all ${
-              error ? 'border-red-500' : 'border-gray-300'
-            }`}
-          >
-            <option value="">Select {label.toLowerCase()}</option>
-            {options.map((opt) => (
-              <option key={opt} value={opt}>{opt}</option>
-            ))}
-          </select>
-        ) : (
-          <input
-            type={type === 'number' ? 'text' : type}
-            inputMode={type === 'number' ? 'numeric' : undefined}
-            pattern={type === 'number' ? '[0-9]*' : undefined}
-            name={name}
-            value={value}
-            onChange={handleChange}
-            placeholder={placeholder || `Enter ${label.toLowerCase()}`}
-            required
-            style={{ cursor: 'text', fontSize: '16px' }}
-            className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 transition-all ${
-              error ? 'border-red-500' : 'border-gray-300'
-            }`}
-          />
-        )}
-        {error && <p className="text-red-500 text-sm mt-1">{error}</p>}
-      </div>
-    );
-  }
+
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="w-full"
-    >
+    <div className="w-full">
       <div className="bg-white rounded-xl shadow-lg p-8 border border-gray-100">
         <div className="mb-6">
           <h2 className="text-3xl font-bold bg-gradient-to-r from-primary-600 to-secondary-600 bg-clip-text text-transparent mb-2">
@@ -170,9 +122,10 @@ function PredictionForm({ onPredict, loading }) {
               type="number" 
               min={18}
               max={100}
-              placeholder="18 - 100"
+              placeholder=""
               error={validationErrors.age}
               value={formData.age}
+              onChange={handleChange}
             />
             <FormField 
               label="Income ($)" 
@@ -182,6 +135,7 @@ function PredictionForm({ onPredict, loading }) {
               placeholder="Annual income"
               error={validationErrors.income}
               value={formData.income}
+              onChange={handleChange}
             />
           </div>
 
@@ -197,13 +151,11 @@ function PredictionForm({ onPredict, loading }) {
               placeholder="300 - 850"
               error={validationErrors.credit_score}
               value={formData.credit_score}
+              onChange={handleChange}
             />
 
             {/* Right: Gender */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
+            <div>
               <label className="block text-sm font-semibold text-gray-700 mb-3">
                 Gender <span className="text-red-500">*</span>
               </label>
@@ -226,16 +178,13 @@ function PredictionForm({ onPredict, loading }) {
                 ))}
               </div>
               {validationErrors.gender && <p className="text-red-500 text-sm mt-2">{validationErrors.gender}</p>}
-            </motion.div>
+            </div>
           </div>
 
           {/* Occupation Select */}
           {/* Education Level Select */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
+            <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Occupation <span className="text-red-500">*</span>
               </label>
@@ -253,12 +202,9 @@ function PredictionForm({ onPredict, loading }) {
                 ))}
               </select>
               {validationErrors.occupation && <p className="text-red-500 text-sm mt-1">{validationErrors.occupation}</p>}
-            </motion.div>
+            </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-            >
+            <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">
                 Education Level <span className="text-red-500">*</span>
               </label>
@@ -276,15 +222,11 @@ function PredictionForm({ onPredict, loading }) {
                 ))}
               </select>
               {validationErrors.education_level && <p className="text-red-500 text-sm mt-1">{validationErrors.education_level}</p>}
-            </motion.div>
+            </div>
           </div>
 
           {/* Marital Status Radio Buttons */}
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-6"
-          >
+          <div className="mb-6">
             <label className="block text-sm font-semibold text-gray-700 mb-3">
               Marital Status <span className="text-red-500">*</span>
             </label>
@@ -307,36 +249,30 @@ function PredictionForm({ onPredict, loading }) {
               ))}
             </div>
             {validationErrors.marital_status && <p className="text-red-500 text-sm mt-2">{validationErrors.marital_status}</p>}
-          </motion.div>
+          </div>
 
           {/* Buttons */}
           <div className="flex gap-4 pt-6 border-t border-gray-200">
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+            <button
               type="submit"
               disabled={loading}
               className="flex-1 flex items-center justify-center space-x-2 bg-gradient-to-r from-primary-600 to-primary-700 text-white py-3 rounded-lg font-semibold hover:shadow-lg transition-all disabled:opacity-50"
             >
-              <Send size={20} />
               <span>{loading ? 'Processing...' : 'Predict Loan Status'}</span>
-            </motion.button>
+            </button>
             
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+            <button
               type="button"
               onClick={handleReset}
               disabled={loading}
               className="flex items-center justify-center space-x-2 px-6 border-2 border-gray-300 text-gray-700 py-3 rounded-lg font-semibold hover:bg-gray-50 transition-all disabled:opacity-50"
             >
-              <RotateCcw size={20} />
               <span>Reset</span>
-            </motion.button>
+            </button>
           </div>
         </form>
       </div>
-    </motion.div>
+    </div>
   );
 }
 

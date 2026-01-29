@@ -43,7 +43,7 @@ const ResultCard = ({ result, loading, error }) => {
   if (!result) return null;
 
   const isApproved = result.prediction === 'Approved' || result.prediction === 1;
-  const confidence = (result.confidence * 100).toFixed(1);
+  const confidence = (result.confidence ).toFixed(1);
 
   return (
     <motion.div
