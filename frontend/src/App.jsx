@@ -62,7 +62,7 @@ function App() {
                 Instant Loan Classification
               </h1>
               <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-                Get accurate loan approval predictions in seconds using advanced machine learning algorithms
+               
               </p>
             </motion.div>
 
