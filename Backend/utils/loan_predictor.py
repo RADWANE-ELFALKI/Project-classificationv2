@@ -19,8 +19,7 @@ except Exception as e:
     print(f"Error loading model: {e}")
     model = None
     model_columns = None
-
-
+    
 def prepare_input(data):
     """
     Prepare input data for prediction.

@@ -3,63 +3,114 @@ from flask_cors import CORS
 import os
 import sys
 
-# Add project root to Python path
+# =========================
+# Path configuration
+# =========================
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, BASE_DIR)
 
 from Backend.utils.loan_predictor import predict_loan_approval
 
+# =========================
+# App initialization
+# =========================
 app = Flask(__name__)
 CORS(app)
 
-
+# =========================
+# ROOT → redirect info
+# =========================
 @app.route("/", methods=["GET"])
-def index():
-    return jsonify({"message": "Loan Classification API is running!", "version": "1.0"})
+def root():
+    return jsonify({
+        "message": "Use POST /api/predict to get loan prediction",
+        "endpoint": "/api/predict",
+        "method": "POST",
+        "example_body": {
+            "age": 31,
+            "income": 68000,
+            "credit_score": 690,
+            "gender": "Female",
+            "occupation": "Analyst",
+            "education_level": "Bachelor's",
+            "marital_status": "Single"
+        }
+    }), 200
 
 
-@app.route("/api/predict", methods=["POST"])
+# =========================
+# PREDICT ENDPOINT
+# =========================
+@app.route("/api/predict", methods=["GET", "POST"])
 def predict():
-    """
-    Predict loan approval status.
-    
-    Expected JSON input:
-    {
-        "age": int,
-        "income": float,
-        "credit_score": int,
-        "gender": str,
-        "occupation": str,
-        "education_level": str,
-        "marital_status": str
-    }
-    """
+    # ---------- GET (browser) ----------
+    if request.method == "GET":
+        return jsonify({
+            "message": "Loan prediction endpoint",
+            "method": "POST",
+            "description": "Send JSON body to get prediction",
+            "example": {
+                "age": 31,
+                "income": 68000,
+                "credit_score": 690,
+                "gender": "Female",
+                "occupation": "Analyst",
+                "education_level": "Bachelor's",
+                "marital_status": "Single"
+            }
+        }), 200
+
+    # ---------- POST (real prediction) ----------
     try:
-        data = request.get_json()
-        
+        data = request.get_json(force=True)
+
         if not data:
-            return jsonify({"error": "No data provided"}), 400
-        
-        # Make prediction
+            return jsonify({
+                "success": False,
+                "error": "JSON body required"
+            }), 400
+
+        required_fields = [
+            "age",
+            "income",
+            "credit_score",
+            "gender",
+            "occupation",
+            "education_level",
+            "marital_status"
+        ]
+
+        missing = [f for f in required_fields if f not in data]
+        if missing:
+            return jsonify({
+                "success": False,
+                "error": f"Missing fields: {', '.join(missing)}"
+            }), 400
+
         result = predict_loan_approval(data)
-        
+
         return jsonify({
             "success": True,
-            "prediction": result["prediction"],
-            "status": result["status"],
-            "confidence": round(result["confidence"] * 100, 2)
+            "prediction": result.get("prediction"),
+            "status": result.get("status"),
+            "confidence": round(result.get("confidence", 0) * 100, 2)
         }), 200
-    
+
     except ValueError as e:
-        return jsonify({"success": False, "error": str(e)}), 400
-    except Exception as e:
-        return jsonify({"success": False, "error": f"Server error: {str(e)}"}), 500
+        return jsonify({
+            "success": False,
+            "error": str(e)
+        }), 400
+
+    except Exception:
+        return jsonify({
+            "success": False,
+            "error": "Internal server error"
+        }), 500
 
 
-@app.route("/api/health", methods=["GET"])
-def health():
-    return jsonify({"status": "healthy"}), 200
-
-
+# =========================
+# MAIN
+# =========================
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=8080, debug=True)

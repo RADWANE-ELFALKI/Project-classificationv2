@@ -158,7 +158,7 @@ function PredictionForm({ onPredict, loading }) {
       type="number"
       min={20}
       max={100}
-      placeholder="18+"
+      placeholder=""
       error={validationErrors.age}
     />
 
