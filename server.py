@@ -1,4 +1,4 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify, send_from_directory
 from flask_cors import CORS
 import os
 import sys
@@ -14,7 +14,7 @@ from Backend.utils.loan_predictor import predict_loan_approval
 # =========================
 # App initialization
 # =========================
-app = Flask(__name__)
+app = Flask(__name__, static_folder="frontend/build")  # optional: if you serve React
 CORS(app)
 
 # =========================
@@ -36,7 +36,6 @@ def root():
             "marital_status": "Single"
         }
     }), 200
-
 
 # =========================
 # PREDICT ENDPOINT
@@ -108,9 +107,18 @@ def predict():
             "error": "Internal server error"
         }), 500
 
+# =========================
+# OPTIONAL: Serve React build
+# =========================
+@app.route("/<path:path>")
+def serve_react(path):
+    if path != "" and os.path.exists(os.path.join(app.static_folder, path)):
+        return send_from_directory(app.static_folder, path)
+    return send_from_directory(app.static_folder, "index.html")
 
 # =========================
 # MAIN
 # =========================
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8080, debug=True)
+    import os
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 8080)), debug=True)
